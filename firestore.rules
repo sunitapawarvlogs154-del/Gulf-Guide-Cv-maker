@@ -1,0 +1,219 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.languageCode in ['en', 'hi', 'mr'] &&
+             data.displayName is string &&
+             data.displayName.size() <= 100 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160));
+    }
+
+    function isValidWorkerCv(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.fullName is string &&
+             data.fullName.size() >= 1 &&
+             data.fullName.size() <= 100 &&
+             data.phone is string &&
+             data.phone.size() >= 1 &&
+             data.phone.size() <= 30 &&
+             data.email is string &&
+             data.email.size() <= 120 &&
+             data.jobRole is string &&
+             data.jobRole.size() >= 1 &&
+             data.jobRole.size() <= 80 &&
+             data.experienceYears is string &&
+             data.experienceYears.size() <= 40 &&
+             data.education is string &&
+             data.education.size() <= 120 &&
+             data.passportReady is bool &&
+             data.languagesSpoken is string &&
+             data.languagesSpoken.size() <= 120 &&
+             data.skills is string &&
+             data.skills.size() <= 500 &&
+             data.preferredCountry is string &&
+             data.preferredCountry.size() <= 60 &&
+             data.summary is string &&
+             data.summary.size() <= 600;
+    }
+
+    function isValidChecklistItem(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.itemKey is string &&
+             data.itemKey.size() >= 1 &&
+             data.itemKey.size() <= 60 &&
+             data.checked is bool;
+    }
+
+    function isValidBookmark(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.itemType in ['guide', 'country', 'trade', 'scam_tip'] &&
+             data.refId is string &&
+             data.refId.size() >= 1 &&
+             data.refId.size() <= 80 &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 140 &&
+             data.subtitle is string &&
+             data.subtitle.size() <= 240;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'languageCode', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'languageCode', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['languageCode', 'displayName', 'email', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /cvs/{cvId} {
+        allow get: if isOwner(userId) && isValidId(cvId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(cvId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'fullName', 'phone', 'email', 'jobRole',
+                           'experienceYears', 'education', 'passportReady',
+                           'languagesSpoken', 'skills', 'preferredCountry',
+                           'summary', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'fullName', 'phone', 'email', 'jobRole',
+                           'experienceYears', 'education', 'passportReady',
+                           'languagesSpoken', 'skills', 'preferredCountry',
+                           'summary', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidWorkerCv(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(cvId) &&
+                         isValidWorkerCv(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'phone', 'email', 'jobRole',
+                           'experienceYears', 'education', 'passportReady',
+                           'languagesSpoken', 'skills', 'preferredCountry',
+                           'summary', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(cvId);
+      }
+
+      match /checklist_items/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['userId', 'itemKey', 'checked', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'itemKey', 'checked', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidChecklistItem(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidChecklistItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().itemKey == existing().itemKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['checked', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidId(bookmarkId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         incoming().keys().hasAll(['userId', 'itemType', 'refId', 'title', 'subtitle', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'itemType', 'refId', 'title', 'subtitle', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidBookmark(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         isValidBookmark(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['itemType', 'refId', 'title', 'subtitle', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(bookmarkId);
+      }
+    }
+  }
+}

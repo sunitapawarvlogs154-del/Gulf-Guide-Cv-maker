@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and language preferences",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner"
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "hi", "mr"],
+          "description": "Selected app display language"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name"
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional email address"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "languageCode", "displayName", "createdAt", "updatedAt"]
+    },
+    "WorkerCv": {
+      "title": "WorkerCv",
+      "description": "Gulf job candidate CV saved by the user",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Candidate full name"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone or WhatsApp number"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address"
+        },
+        "jobRole": {
+          "type": "string",
+          "description": "Target Gulf trade or job role"
+        },
+        "experienceYears": {
+          "type": "string",
+          "description": "Years of experience"
+        },
+        "education": {
+          "type": "string",
+          "description": "Education or trade certificate"
+        },
+        "passportReady": {
+          "type": "boolean",
+          "description": "Whether valid passport is available"
+        },
+        "languagesSpoken": {
+          "type": "string",
+          "description": "Languages known by candidate"
+        },
+        "skills": {
+          "type": "string",
+          "description": "Key technical and safety skills"
+        },
+        "preferredCountry": {
+          "type": "string",
+          "description": "Preferred Gulf destination country"
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short career summary"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "phone",
+        "email",
+        "jobRole",
+        "experienceYears",
+        "education",
+        "passportReady",
+        "languagesSpoken",
+        "skills",
+        "preferredCountry",
+        "summary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChecklistProgress": {
+      "title": "ChecklistProgress",
+      "description": "Document readiness checklist item completion state",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner"
+        },
+        "itemKey": {
+          "type": "string",
+          "description": "Stable checklist item identifier"
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "Completion flag"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "itemKey", "checked", "createdAt", "updatedAt"]
+    },
+    "SavedBookmark": {
+      "title": "SavedBookmark",
+      "description": "Bookmarked guide, country, trade, or scam alert",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner"
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["guide", "country", "trade", "scam_tip"],
+          "description": "Type of saved resource"
+        },
+        "refId": {
+          "type": "string",
+          "description": "Reference ID of the item"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title"
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Display subtitle"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "itemType", "refId", "title", "subtitle", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Authenticated user profile and language preference"
+    },
+    "/users/{userId}/cvs/{cvId}": {
+      "schema": {
+        "$ref": "#/entities/WorkerCv"
+      },
+      "description": "User-saved Gulf job CVs"
+    },
+    "/users/{userId}/checklist_items/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/ChecklistProgress"
+      },
+      "description": "User-tracked Gulf document checklist states"
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": {
+        "$ref": "#/entities/SavedBookmark"
+      },
+      "description": "User-saved guides, countries, and trade references"
+    }
+  }
+}

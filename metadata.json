@@ -1,0 +1,6 @@
+{
+  "name": "Zero to Gulf",
+  "description": "Your Complete Gulf Job Guide — Smart CV Maker, Visa & Country Guides, Document Checklist, Scam Alert, Salary Calculator, and AI Gulf Assistant in Hindi, Marathi, and English.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
